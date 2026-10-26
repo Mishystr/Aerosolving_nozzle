@@ -1,5 +1,6 @@
-from math import sqrt
+from math import sqrt, exp
 import numpy as np
+
 class AeroConstants:
     """Constantes thermodynamiques pour l'air standard (Gaz Parfaits)."""
     
@@ -7,6 +8,12 @@ class AeroConstants:
     # Sans unité, ~1.4 pour l'air diatomique
     GAMMA = 1.4
     
+    # Constante gaz parfaits (J / (mol·K))
+    R = 8.314
+
+    # Masse molaire de l'air à pression constante (Kg/mol)
+    M_mol = 29e-3
+
     # Constante spécifique des gaz pour l'air (J / (kg·K))
     # R_specific = R_universel / Masse_molaire_air
     R_SPECIFIC = 287.05
@@ -18,6 +25,7 @@ class AeroConstants:
     # Capacité thermique à volume constant (J / (kg·K))
     # Cv = R / (gamma - 1)
     CV = 717.5
+
 
 
 class AmbientConditions:
@@ -76,3 +84,16 @@ def get_massflow(rho, u , Area):
     Valable pour tout les gazs
     """
     return rho*u*Area
+
+def get_pressure_alt(P_ground, T_ground, h):
+    """
+    Calcule la pression atmosphérique à une altitude donnée
+    """
+   
+    return P_ground*exp(-h*AeroConstants.M_mol*9.81/AeroConstants.R/T_ground)
+
+def get_thrust(P, P_ambient, Area, mass_flow, u , u_mvmt):
+    """
+    Calcule la poussée de notre moteur en fonction des pressions et vitesses de sortie
+    """
+    return (P[-1]-P_ambient)*Area[-1] + mass_flow[-1]*(u[-1] - u_mvmt)

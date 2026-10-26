@@ -76,6 +76,7 @@ def compute_next_step1D(rho, u, P, dx, dt, isleftfixed, isrightfixed):
 
 
 def compute_next_step1D_Area(rho, u, P, dx, dt, isleftfixed, isrightfixed, Area):
+
     gamma = AeroConstants.GAMMA
     
     # 1. Variables conservatives
@@ -110,13 +111,13 @@ def compute_next_step1D_Area(rho, u, P, dx, dt, isleftfixed, isrightfixed, Area)
     # On applique le même lissage aux 3 variables pour la cohérence
     for arr in [new_rhoA, new_momA, new_EtA]:
         arr[1:-1] = 0.99 * arr[1:-1] + 0.005 * (arr[2:] + arr[:-2])
-        # Conditions aux limites (Sortie libre)
+    
     
     #conditions aux limites
     if isleftfixed:
-        new_momA[0] = 0           # Vitesse nulle (l'air ne traverse pas)
-        new_rhoA[0] = new_rhoA[1] # La densité "s'appuie" sur la paroi
-        new_EtA[0]  = new_EtA[1]  # L'énergie aussi
+        new_momA[0] = momA[0]     
+        new_rhoA[0] = rhoA[0] 
+        new_EtA[0]  = EtA[0]  
     else:
         #si on a une entrée libre
         new_rhoA[0] = new_rhoA[1]
@@ -124,9 +125,9 @@ def compute_next_step1D_Area(rho, u, P, dx, dt, isleftfixed, isrightfixed, Area)
         new_EtA[0] = new_EtA[1]
 
     if isrightfixed:
-        new_momA[-1] = 0           # Vitesse nulle (l'air ne traverse pas)
-        new_rhoA[-1] = new_rhoA[-2] # La densité "s'appuie" sur la paroi
-        new_EtA[-1]  = new_EtA[-2]  # L'énergie aussi
+        new_momA[-1] = momA[-1] 
+        new_rhoA[-1] = rhoA[-1] 
+        new_EtA[-1]  = EtA[-1]  
     else:
         #si on a une entrée libre
         new_rhoA[-1] = new_rhoA[-2]
@@ -134,14 +135,17 @@ def compute_next_step1D_Area(rho, u, P, dx, dt, isleftfixed, isrightfixed, Area)
         new_EtA[-1] = new_EtA[-2]
 
     # Sécurité
-    new_rho = np.maximum(new_rhoA, 1e-6)/Area
+    new_rhoA_safe = np.maximum(new_rhoA, 1e-6)
+    new_rho = new_rhoA_safe/Area
     new_Et = np.maximum(new_EtA, 1e-1)/Area
     
+
     # Retour aux variables primitives
-    new_u = new_momA / new_rhoA
+    new_u = new_momA / new_rhoA_safe
     new_P = (gamma - 1) * (new_Et - 0.5 * new_rho * new_u**2)
     new_P = np.maximum(new_P, 1e-1)
     
     T = get_temperature(new_P, new_rhoA/Area)
 
+    
     return new_rho, new_u, new_P, T
